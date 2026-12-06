@@ -1,0 +1,17 @@
+# EgeBEST Remote privacy description — draft for review
+
+This document describes the inspected development source, not a claim that all release compliance work is complete.
+
+The customer application is intended for support requested by the device user. The technician can view/control the desktop and use file transfer and chat after session authentication. Users should share session credentials only with their intended technician. Installation can create a background service and may require Windows elevation; installation and removal behavior must be disclosed and checked on the release candidate.
+
+The custom clients currently configure EgeBEST's rendezvous and relay servers. These services process connection signaling and network addresses; relay sessions forward remote-support traffic. Publication of the source does not grant permission to use EgeBEST's hosted service. This statement alone does not technically enforce that restriction.
+
+The new optional `egebest-admission` build instead uses a separate authorization API/gateway. It submits a device public key and obtains a temporary customer ID. Technicians submit their account credentials over HTTPS and receive a device-bound login token; the customer session password remains in the encrypted remote-support protocol. The gateway records technician username, customer ID, session ID, event and time, not screen contents, transferred files or chat text. These audit logs rotate at 10 MiB with one previous file. Pending device registrations and login/session state are in memory and reset when the service restarts. This is a local development candidate, not the behavior of the currently deployed service.
+
+The custom device-status worker, when a control endpoint is compiled in, sends a generated device identifier, device name, platform, application version, customer/technician role, installed/portable status, build number, update state and active-connection count. The server observes the source IP address. It uses a device token and retrieves plain-text announcements. The worker normally sends once per minute and backs off to five minutes before successful enrollment. The staging build helper explicitly enables this for both roles against the isolated remote-test portal. The installer explains device-status reporting and automatic updates. Inventory does not include session passwords, screen contents, transferred file contents or chat text, and is not proof of hardware identity or permission to connect.
+
+Both installed roles discover updates over HTTPS approximately every 15–19 minutes, verify an Ed25519 release manifest, package size/hash and Windows Authenticode publisher, and defer installation while a support session is active. Portable execution does not silently install a service. Offline release signing keys are not placed on the web server or in distributed applications. Real signed upgrade/rollback acceptance is still outstanding; do not describe this candidate as production-approved.
+
+Upstream and local logs may exist on the device. The hosting web panel's event retention is separate from RustDesk server logging; a single blanket retention promise has not been verified. The final public policy needs the maintainer's contact details, actual service retention and the tested release's behavior.
+
+No secret keys, device passwords or production databases belong in the public repository. Source package checks are a precaution, not a full guarantee that every possible credential format has been detected.

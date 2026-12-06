@@ -60,3 +60,20 @@ flutter/web/
 /third_party/libdrmtap/
 # Local git worktrees
 .worktrees/
+/artifacts/
+/libs/portable/app_metadata.toml
+!/flutter/assets/egebest-original.png
+!/flutter/windows/runner/resources/egebest_icon.ico
+# Local credentials never belong in a source release.
+.env.*
+!.env.example
+*.pfx
+*.p12
+id_ed25519
+id_rsa
+*-private.pem
+*_private.pem
+deploy.key
+secrets.json
+credentials.json
+/logs/

@@ -234,6 +234,8 @@ pub async fn create_tcp_connection(
             bail!("evicted to make room for a newer unauthenticated connection");
         }
     }
+    #[cfg(feature = "egebest-admission")]
+    if !stream.is_secured() { bail!("EgeBEST requires an encrypted support session"); }
 
     #[cfg(target_os = "macos")]
     {

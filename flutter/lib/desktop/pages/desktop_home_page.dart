@@ -1,3 +1,4 @@
+import 'egebest_operator_page.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:convert';
@@ -58,6 +59,9 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    if (bind.mainGetBuildinOption(key: 'egebest-operator') == 'Y') {
+      return _buildBlock(child: const EgebestOperatorPage());
+    }
     final isIncomingOnly = bind.isIncomingOnly();
     return _buildBlock(
         child: Row(

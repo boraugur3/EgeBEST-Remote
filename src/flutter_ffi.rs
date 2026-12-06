@@ -1180,6 +1180,15 @@ pub fn main_get_lan_peers() -> String {
 pub fn main_get_connect_status() -> String {
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     {
+        #[cfg(feature = "egebest-customer")]
+        {
+            let mut status = serde_json::json!(get_connect_status());
+            status["egebest"] = serde_json::from_str::<serde_json::Value>(
+                &crate::egebest::UI_STATUS.lock().unwrap()
+            ).unwrap_or(serde_json::Value::Null);
+            return status.to_string();
+        }
+        #[cfg(not(feature = "egebest-customer"))]
         serde_json::to_string(&get_connect_status()).unwrap_or("".to_string())
     }
     #[cfg(any(target_os = "android", target_os = "ios"))]

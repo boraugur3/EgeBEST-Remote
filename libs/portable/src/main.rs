@@ -9,6 +9,8 @@ use bin_reader::{normalize_path, BinaryReader};
 
 pub mod bin_reader;
 #[cfg(windows)]
+mod egebest_update;
+#[cfg(windows)]
 mod ui;
 
 #[cfg(windows)]
@@ -185,11 +187,18 @@ fn setup(
     let mut metadata_paths = reader.package_paths.clone();
     metadata_paths.extend(remove_dropped_package_files(&dir, &reader.package_paths));
     for file in reader.files.iter() {
+        if option_env!("EGEBEST_CUSTOMER") == Some("1") {
+            if let Err(error) = file.write_checked(&dir) {
+                egebest_startup_error(&error);
+                return None;
+            }
+            continue;
+        }
         file.write_to_file(&dir);
     }
     write_meta(&dir, ts, &metadata_paths);
     #[cfg(windows)]
-    win::copy_runtime_broker(&dir);
+    if option_env!("EGEBEST_PORTABLE") != Some("1") { win::copy_runtime_broker(&dir); }
     #[cfg(linux)]
     reader.configure_permission(&dir);
     Some(dir.join(&reader.exe))
@@ -230,6 +239,20 @@ fn is_windows_7() -> bool {
 }
 
 fn execute(path: PathBuf, args: Vec<String>, _ui: bool) {
+    #[cfg(windows)]
+    let launch_lock = if option_env!("EGEBEST_PORTABLE")==Some("1") && args.is_empty() {
+        match egebest_update::acquire(){Ok(lock)=>lock,Err(error)=>{egebest_startup_error(&error.to_string());return;}}
+    } else {None};
+    #[cfg(windows)]
+    if launch_lock.is_some() {
+        match egebest_update::before_launch(&path) {
+            Ok(true)=>return,
+            Ok(false)=>{},
+            Err(error)=>egebest_startup_error(&format!("Güncelleme uygulanamadı; mevcut sürüm açılacak. {error}")),
+        }
+    }
+    let transactional = matches!(args.first().map(String::as_str),Some("--egebest-update"|"--egebest-health-check"))
+        && (option_env!("EGEBEST_CUSTOMER")==Some("1") || option_env!("EGEBEST_OPERATOR")==Some("1"));
     println!("executing {}", path.display());
     // setup env
     let exe = std::env::current_exe().unwrap_or_default();
@@ -257,6 +280,45 @@ fn execute(path: PathBuf, args: Vec<String>, _ui: bool) {
             .stderr(Stdio::inherit());
     }
     let _child = cmd.spawn();
+    if option_env!("EGEBEST_PORTABLE")==Some("1") && !transactional {
+        match _child {
+            Ok(mut child)=>{let _=child.wait();},
+            Err(error)=>egebest_startup_error(&format!("Uygulama başlatılamadı: {error}")),
+        }
+        return;
+    }
+    if transactional {
+        let code=match _child { Ok(mut child)=>child.wait().ok().and_then(|s|s.code()).unwrap_or(1),Err(_)=>1 };
+        std::process::exit(code);
+    }
+
+    if option_env!("EGEBEST_CUSTOMER") == Some("1") {
+        match _child {
+            Ok(mut child) => {
+                #[cfg(windows)]
+                unsafe { winapi::um::winuser::AllowSetForegroundWindow(child.id()); }
+                for _ in 0..30 {
+                    std::thread::sleep(std::time::Duration::from_millis(100));
+                    match child.try_wait() {
+                        Ok(Some(status)) => {
+                            // The runner returns 1 after activating an existing window.
+                            if !status.success() && status.code() != Some(1) {
+                                egebest_startup_error(&format!("Uygulama başlangıçta kapandı. Çıkış kodu: {status}"));
+                            }
+                            break;
+                        }
+                        Ok(None) => {}
+                        Err(error) => {
+                            egebest_startup_error(&format!("Başlangıç durumu okunamadı: {error}"));
+                            break;
+                        }
+                    }
+                }
+            }
+            Err(error) => egebest_startup_error(&format!("Uygulama başlatılamadı: {error}")),
+        }
+        return;
+    }
 
     #[cfg(windows)]
     if _ui {
@@ -272,6 +334,30 @@ fn execute(path: PathBuf, args: Vec<String>, _ui: bool) {
 }
 
 fn main() -> Result<(), String> {
+    let result = run();
+    if option_env!("EGEBEST_CUSTOMER") == Some("1") {
+        if let Err(error) = &result { egebest_startup_error(error); }
+    }
+    result
+}
+
+fn egebest_startup_error(error: &str) {
+    let message = format!("EgeBEST uygulaması açılamadı.\n\n{error}\n\nWindows Güvenliği bir uyarı gösterdiyse Koruma geçmişindeki tehdit adı ve işlemi teknik ekibe iletin. Güvenlik korumasını kapatmayın.");
+    if let Some(dir) = dirs::data_local_dir() {
+        if let Err(log_error) = std::fs::write(dir.join("EgeBEST-startup.log"), &message) {
+            eprintln!("Başlangıç günlüğü yazılamadı: {log_error}");
+        }
+    }
+    eprintln!("{message}");
+    #[cfg(windows)]
+    {
+        let text: Vec<u16> = message.encode_utf16().chain(Some(0)).collect();
+        let title: Vec<u16> = "EgeBEST · Başlatma hatası".encode_utf16().chain(Some(0)).collect();
+        unsafe { winapi::um::winuser::MessageBoxW(std::ptr::null_mut(), text.as_ptr(), title.as_ptr(), winapi::um::winuser::MB_OK | winapi::um::winuser::MB_ICONERROR | winapi::um::winuser::MB_SETFOREGROUND); }
+    }
+}
+
+fn run() -> Result<(), String> {
     let mut args = Vec::new();
     let mut arg_exe = Default::default();
     let mut i = 0;
@@ -363,10 +449,12 @@ mod win {
                 }
             }
         }
+        if option_env!("EGEBEST_TEST_BUILD") != Some("1") {
         let _allow_err = Command::new("taskkill")
             .args(&["/F", "/IM", "RuntimeBroker_rustdesk.exe"])
             .creation_flags(winapi::um::winbase::CREATE_NO_WINDOW)
             .output();
+        }
         let _allow_err = std::fs::copy(src, &format!("{}\\{}", dir.to_string_lossy(), tgt));
     }
 

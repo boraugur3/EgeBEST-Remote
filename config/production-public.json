@@ -1,0 +1,8 @@
+{
+  "admissionUrl": "https://u.egebest.com:963/admission/v1",
+  "controlUrl": "https://u.egebest.com:963/control/api/device/",
+  "admissionPublicKey": "6+uPvlfdeFTJY7qyiZnkfAuKiI7LonIofPMojEpOpKI=",
+  "releasePublicKey": "er3TspgqX1C6qy17/DZBPKh9XoZHFJelNbHYgxLn0Wk=",
+  "customerReleaseUrl": "https://u.egebest.com:963/releases/portable/stable.json",
+  "operatorReleaseUrl": "https://u.egebest.com:963/releases/operator/stable.json"
+}

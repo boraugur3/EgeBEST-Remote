@@ -21,6 +21,7 @@ import '../../common/widgets/chat_page.dart';
 import '../../models/file_model.dart';
 import '../../models/platform_model.dart';
 import '../../models/server_model.dart';
+import 'egebest_support_session_page.dart';
 
 /// Set only by this window's own close control, and only once the user has confirmed. Any other
 /// way the window can go - a session logout closing every window, the window manager, a native
@@ -140,7 +141,8 @@ class ConnectionManagerState extends State<ConnectionManager>
               gFFI.chatModel.showChatPage(MessageKey(client.peerId, client.id));
             });
           }
-          windowManager.setTitle(getWindowNameWithId(client.peerId));
+          windowManager.setTitle(bind.mainGetBuildinOption(key: 'egebest-customer') == 'Y'
+              ? 'EgeBEST Remote · Destek oturumu' : getWindowNameWithId(client.peerId));
           gFFI.cmFileModel.updateCurrentClientId(client.id);
         }
       }
@@ -175,6 +177,11 @@ class ConnectionManagerState extends State<ConnectionManager>
   @override
   Widget build(BuildContext context) {
     final serverModel = Provider.of<ServerModel>(context);
+    if (bind.mainGetBuildinOption(key: 'egebest-customer') == 'Y') {
+      return allowRemoteCMModification()
+          ? const EgebestSupportSessionPage()
+          : buildRemoteBlock(child: const EgebestSupportSessionPage(), block: _controlPageBlock, mask: true);
+    }
     pointerHandler(PointerEvent e) {
       if (serverModel.cmHiddenTimer != null) {
         serverModel.cmHiddenTimer!.cancel();

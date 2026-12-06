@@ -43,10 +43,40 @@ fn finish_macos_update(result: hbb_common::ResultType<()>) -> Option<CoreMainAct
 /// If it returns [`Some`], the action determines whether to start the UI or report failure.
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 pub fn core_main() -> Option<CoreMainAction> {
+    #[cfg(feature = "egebest-operator")]
+    crate::egebest_operator::configure();
+    #[cfg(feature = "egebest-customer")]
+    crate::egebest::configure();
+    #[cfg(all(windows, feature = "egebest-customer"))]
+    if option_env!("EGEBEST_PORTABLE") == Some("1") {
+        if let Err(error) = crate::egebest_portable::entry() {
+            return Some(CoreMainAction::ExitFailure(error));
+        }
+    }
+    #[cfg(all(windows,any(feature="egebest-customer",feature="egebest-operator")))]
+    {
+        let args:Vec<String>=std::env::args().skip(1).collect();
+        if args.first().map(String::as_str)==Some("--egebest-health-check") {
+            let valid=args.get(1).map(String::as_str)==option_env!("EGEBEST_BUILD_SEQUENCE")
+                && args.get(2).map(String::as_str)==Some(crate::egebest_releases::role());
+            std::process::exit(if valid {0} else {1});
+        }
+        if args.first().map(String::as_str)==Some("--egebest-update") {
+            let result=crate::platform::prepare_custom_client_update().and_then(|ready| {
+                if !ready {hbb_common::bail!("Update preparation failed");}
+                crate::platform::update_me(false)
+            });
+            std::process::exit(if result.is_ok(){0}else{1});
+        }
+    }
     if !crate::common::global_init() {
         return None;
     }
     crate::load_custom_client();
+    #[cfg(feature = "egebest-operator")]
+    crate::egebest_operator::configure();
+    #[cfg(feature = "egebest-customer")]
+    crate::egebest::configure();
     #[cfg(windows)]
     if !crate::platform::windows::bootstrap() {
         // return None to terminate the process
@@ -133,7 +163,8 @@ pub fn core_main() -> Option<CoreMainAction> {
     if _is_flutter_invoke_new_connection {
         return core_main_invoke_new_connection(std::env::args()).map(CoreMainAction::StartUi);
     }
-    let click_setup = cfg!(windows) && args.is_empty() && crate::common::is_setup(&arg_exe);
+    let click_setup = cfg!(windows) && args.is_empty() && (crate::common::is_setup(&arg_exe)
+        || (cfg!(feature = "egebest-customer") && !crate::platform::is_installed()));
     if click_setup && !config::is_disable_installation() {
         args.push("--install".to_owned());
         flutter_args.push("--install".to_string());
@@ -814,9 +845,19 @@ fn core_main_invoke_new_connection(mut args: std::env::Args) -> Option<Vec<Strin
     #[cfg(windows)]
     {
         use winapi::um::winuser::WM_USER;
+        let mut window_name = if cfg!(feature = "egebest-operator") {
+            "EgeBEST Teknisyen".to_owned()
+        } else if cfg!(feature = "egebest-customer") {
+            "EgeBEST Remote".to_owned()
+        } else {
+            crate::get_app_name()
+        };
+        if cfg!(any(feature="egebest-customer",feature="egebest-operator")) && option_env!("EGEBEST_TEST_BUILD")==Some("1") {
+            window_name.push_str(" (Test)");
+        }
         let res = crate::platform::send_message_to_hnwd(
             &crate::platform::FLUTTER_RUNNER_WIN32_WINDOW_CLASS,
-            &crate::get_app_name(),
+            &window_name,
             (WM_USER + 2) as _, // referred from unilinks desktop pub
             uni_links.as_str(),
             false,

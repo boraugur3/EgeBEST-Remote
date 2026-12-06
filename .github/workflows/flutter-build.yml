@@ -377,6 +377,20 @@ jobs:
           # Its Windows tests run nowhere else.
           cargo test --locked --release -p clipboard
 
+      - name: Run EgeBEST update and support policy tests
+        if: ${{ !inputs.upload-artifact && matrix.job.arch == 'x86_64' }}
+        shell: bash
+        run: |
+          cargo test --locked --release --lib --features flutter,hwcodec,egebest-customer,egebest-admission egebest_policy::tests
+          cargo test --locked --release --lib --features flutter,hwcodec,egebest-customer,egebest-admission egebest_releases::tests
+          cargo check --locked --lib --features flutter,hwcodec,egebest-operator,egebest-admission
+          cargo test --locked --release --lib --features flutter,hwcodec,egebest-operator,egebest-admission egebest_login
+
+      - name: Test EgeBEST bounded installation cleanup
+        if: ${{ !inputs.upload-artifact && matrix.job.arch == 'x86_64' }}
+        shell: pwsh
+        run: ./scripts/test-clean-install.ps1
+
       - name: find Runner.res
         # Windows: find Runner.res (compiled from ./flutter/windows/runner/Runner.rc), copy to ./Runner.res
         # Runner.rc does not contain actual version, but Runner.res does

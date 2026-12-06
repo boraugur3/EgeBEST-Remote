@@ -431,8 +431,17 @@ impl Client {
         (i32, String),
         bool,
     )> {
-        if config::is_incoming_only() && !is_switch_sides_back(conn_type, &interface).await {
+        if cfg!(feature = "egebest-customer") || (config::is_incoming_only() && !is_switch_sides_back(conn_type, &interface).await) {
             bail!("Incoming only mode");
+        }
+        #[cfg(feature = "egebest-admission")]
+        {
+            if !cfg!(feature = "egebest-operator") { bail!("Technician role required"); }
+            if !matches!(conn_type, ConnType::DEFAULT_CONN | ConnType::FILE_TRANSFER) { bail!("Unsupported support connection type"); }
+            let (mut stream, signed) = crate::egebest_admission::operator_connect(peer, conn_type == ConnType::FILE_TRANSFER).await?;
+            let pk = Self::secure_connection(peer, signed, crate::egebest_admission::authority(), &mut stream).await?;
+            if pk.is_none() || !stream.is_secured() { bail!("EgeBEST peer authentication failed"); }
+            return Ok(((stream, false, pk, None, "TCP"), (0, String::new()), false));
         }
         // to-do: remember the port for each peer, so that we can retry easier
         if hbb_common::is_ip_str(peer) {
@@ -5201,6 +5210,8 @@ lazy_static::lazy_static! {
 /// * `text` - The text of the message.
 #[inline]
 pub fn check_if_retry(msgtype: &str, title: &str, text: &str, retry_for_relay: bool) -> bool {
+    #[cfg(feature = "egebest-admission")]
+    if text.contains("Önce teknisyen hesabınıza giriş yapın") { return false; }
     msgtype == "error"
         && title == "Connection Error"
         && ((text.contains("10054") || text.contains("104")) && retry_for_relay
@@ -5223,6 +5234,15 @@ pub fn check_if_retry(msgtype: &str, title: &str, text: &str, retry_for_relay: b
 #[cfg(test)]
 mod retry_tests {
     use super::check_if_retry;
+
+    #[cfg(feature = "egebest-admission")]
+    #[test]
+    fn egebest_login_required_never_retries() {
+        for relay in [false, true] {
+            assert!(!check_if_retry("error", "Connection Error",
+                "Önce teknisyen hesabınıza giriş yapın(996)", relay));
+        }
+    }
 
     #[test]
     fn incoming_only_error_is_not_retryable() {

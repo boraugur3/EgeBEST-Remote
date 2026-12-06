@@ -93,6 +93,12 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
     }
   }
 
+#ifdef EGEBEST_CUSTOMER
+  const bool egebest_test = app_name.find(L"Test") != std::wstring::npos;
+  app_name = app_name.find(L"Technician") != std::wstring::npos ? L"EgeBEST Teknisyen" : L"EgeBEST Remote";
+  if (egebest_test) app_name += L" (Test)";
+#endif
+
   // Uri links dispatch
   HWND hwnd = ::FindWindowW(getWindowClassName(), app_name.c_str());
   if (hwnd != NULL) {

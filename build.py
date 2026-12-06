@@ -9,6 +9,7 @@ import zipfile
 import urllib.request
 import shutil
 import hashlib
+import json
 import re
 import subprocess
 import argparse
@@ -118,6 +119,10 @@ def make_parser():
              'Available: [Not used for now]. Special value is "ALL" and empty "". Default is empty.')
     parser.add_argument('--flutter', action='store_true',
                         help='Build flutter package', default=False)
+    parser.add_argument('--egebest-operator', action='store_true', default=False)
+    parser.add_argument('--egebest-admission', action='store_true', default=False)
+    parser.add_argument('--egebest-customer', action='store_true', default=False,
+                        help='Build the Egebest incoming-support client (Windows Flutter only)')
     parser.add_argument(
         '--hwcodec',
         action='store_true',
@@ -314,6 +319,23 @@ def linux_packaging_branch():
 
 def get_features(args):
     features = ['inline'] if not args.flutter else []
+    if args.egebest_admission:
+        if not (args.egebest_operator or args.egebest_customer):
+            raise Exception('Admission requires an EgeBEST role')
+        if not os.environ.get('EGEBEST_ADMISSION_URL') or not os.environ.get('EGEBEST_ADMISSION_PUBLIC_KEY'):
+            raise Exception('Admission endpoint and verification key are required')
+        features.append('egebest-admission')
+    if args.egebest_operator:
+        if args.egebest_customer or not windows or not args.flutter:
+            raise Exception('Choose one Egebest Windows Flutter role')
+        features.append('egebest-operator')
+        os.environ['EGEBEST_CUSTOMER'] = '1'
+        os.environ['EGEBEST_OPERATOR'] = '1'
+    if args.egebest_customer:
+        if not windows or not args.flutter:
+            raise Exception('--egebest-customer requires Windows and --flutter')
+        features.append('egebest-customer')
+        os.environ['EGEBEST_CUSTOMER'] = '1'
     if args.hwcodec:
         features.append('hwcodec')
     if args.vram:
@@ -973,11 +995,47 @@ def build_flutter_windows(version, features, skip_portable_pack):
             print("cargo build failed, please check rust source code.")
             exit(-1)
     os.chdir('flutter')
-    system2('flutter build windows --release')
+    system2('flutter build windows --release' + (' --dart-define=EGEBEST_BRAND=true' if os.environ.get('EGEBEST_CUSTOMER') == '1' else '') + (' --dart-define=EGEBEST_CLEAN_INSTALL=true' if os.environ.get('EGEBEST_CLEAN_INSTALL') == '1' else ''))
     os.chdir('..')
     shutil.copy2('target/release/deps/dylib_virtual_display.dll',
                  flutter_build_dir_2)
     if skip_portable_pack:
+        return
+    if os.environ.get('EGEBEST_CUSTOMER') == '1':
+        client_exe = 'EgebestTechnician.exe' if os.environ.get('EGEBEST_OPERATOR') == '1' else 'EgebestRemote.exe'
+        if os.environ.get('EGEBEST_PORTABLE') == '1':
+            client_exe = 'EgebestPortable.exe'
+        output_exe = 'EgeBEST-Teknisyen.exe' if os.environ.get('EGEBEST_OPERATOR') == '1' else 'Egebest-Destek.exe'
+        test_build = os.environ.get('EGEBEST_TEST_BUILD') == '1'
+        if test_build:
+            client_exe = client_exe.replace('.exe', 'Test.exe')
+            output_exe = 'EgeBEST-Test-Teknisyen.exe' if os.environ.get('EGEBEST_OPERATOR') == '1' else 'EgeBEST-Test-Destek.exe'
+        shutil.copy2(f'{flutter_build_dir_2}/rustdesk.exe', f'{flutter_build_dir_2}/{client_exe}')
+        bundle = Path('artifacts') / ('operator-bundle' if os.environ.get('EGEBEST_OPERATOR') == '1' else 'customer-bundle')
+        if test_build:
+            bundle = bundle.with_name(bundle.name + '-test')
+        artifact_root = (Path(__file__).resolve().parent / 'artifacts').resolve()
+        if bundle.exists():
+            if bundle.is_symlink() or bundle.resolve().parent != artifact_root:
+                raise RuntimeError('Refusing to clean a bundle outside the artifact directory')
+            shutil.rmtree(bundle.resolve())
+        bundle.mkdir(parents=True, exist_ok=True)
+        for item in Path(flutter_build_dir_2).iterdir():
+            if item.is_file() and item.suffix.lower() == '.exe' and item.name != client_exe:
+                continue
+            if item.is_dir():
+                shutil.copytree(item, bundle / item.name, dirs_exist_ok=True)
+            else:
+                shutil.copy2(item, bundle / item.name)
+        payload_files = sorted({p.relative_to(bundle).as_posix() for p in bundle.rglob('*') if p.is_file()} | {'egebest-payload.json'})
+        (bundle / 'egebest-payload.json').write_text(json.dumps(payload_files), encoding='utf-8')
+        subprocess.run([sys.executable, '-m', 'pip', 'install', '-r', 'requirements.txt'],
+                       cwd='libs/portable', check=True)
+        subprocess.run([sys.executable, './generate.py', '-f', str(bundle.resolve()),
+                        '-o', '.', '-e', str((bundle / client_exe).resolve())],
+                       cwd='libs/portable', check=True)
+        os.replace('./target/release/rustdesk-portable-packer.exe', f'./{output_exe}')
+        print(f'output location: {os.path.abspath(output_exe)}')
         return
     os.chdir('libs/portable')
     system2('pip3 install -r requirements.txt')

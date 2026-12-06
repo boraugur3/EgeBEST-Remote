@@ -1,0 +1,78 @@
+name: EgeBEST Windows release candidate
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/signpath-release-20261206]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        role: [customer, operator]
+    env:
+      EGEBEST_BUILD_SEQUENCE: '20'
+      CARGO_BUILD_JOBS: '4'
+      VCPKG_DEFAULT_TRIPLET: x64-windows-static
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9
+        with:
+          toolchain: '1.75.0'
+      - uses: subosito/flutter-action@2783a3f08e1baf891508463f8c6653c258246225
+        with:
+          flutter-version: '3.24.5'
+          channel: stable
+      - uses: KyleMayes/install-llvm-action@ebc0426251bc40c7cd31162802432c68818ab8f0
+        with:
+          version: '15.0.6'
+      - uses: lukka/run-vcpkg@b1a0dd252f06b9e25b3c022a9a03bd7a427fb6a2
+        with:
+          vcpkgDirectory: C:\vcpkg
+          vcpkgGitCommitId: 9e593bb18ea69cc5095e012465dcd675a822ed0d
+      - name: Build native dependencies
+        shell: pwsh
+        run: |
+          & C:/vcpkg/vcpkg.exe install --triplet x64-windows-static --x-install-root=C:/vcpkg/installed
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+      - name: Prepare build tools
+        shell: pwsh
+        run: |
+          $tools=Join-Path $env:RUNNER_TEMP 'egebest-tools'
+          New-Item -ItemType Directory -Force $tools | Out-Null
+          $flutterRoot=Split-Path (Split-Path (Get-Command flutter).Source)
+          New-Item -ItemType Junction -Path "$tools/flutter" -Target $flutterRoot | Out-Null
+          New-Item -ItemType Junction -Path "$tools/vcpkg" -Target C:/vcpkg | Out-Null
+          "EGEBEST_BUILD_TOOLS=$tools" >> $env:GITHUB_ENV
+          Push-Location $flutterRoot
+          git apply "$env:GITHUB_WORKSPACE/.github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff"
+          Pop-Location
+      - name: Check source publication gate
+        run: |
+          python scripts/test_package_source.py
+          python scripts/package-source.py --check-only
+      - name: Build EgeBEST payload and portable wrapper
+        shell: pwsh
+        env:
+          EGEBEST_ROLE: ${{ matrix.role }}
+        run: |
+          ./scripts/build-signpath-candidate.ps1 -Role $env:EGEBEST_ROLE -BuildSequence 20
+      - name: Verify owned payload metadata
+        shell: pwsh
+        env:
+          EGEBEST_ROLE: ${{ matrix.role }}
+        run: ./scripts/verify-signing-metadata.ps1 -Bundle "artifacts/$env:EGEBEST_ROLE-bundle" -Version 1.5.20
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: egebest-${{ matrix.role }}-1.5.20-unsigned
+          if-no-files-found: error
+          path: |
+            artifacts/${{ matrix.role }}-bundle/**
+            Egebest-Destek.exe
+            EgeBEST-Teknisyen.exe

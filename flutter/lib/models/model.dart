@@ -1096,6 +1096,9 @@ class FfiModel with ChangeNotifier {
         reconnect(dialogManager, sessionId, false);
       });
       _reconnects *= 2;
+      if (bind.mainGetBuildinOption(key: 'egebest-operator') == 'Y' && _reconnects > 30) {
+        _reconnects = 30;
+      }
     } else {
       _reconnects = 1;
       _offlineReconnectStartTime = null;
@@ -1115,6 +1118,10 @@ class FfiModel with ChangeNotifier {
 
   void reconnect(OverlayDialogManager dialogManager, SessionID sessionId,
       bool forceRelay) {
+    if (bind.mainGetBuildinOption(key: 'egebest-operator') == 'Y') {
+      _timer?.cancel();
+      _timer = null;
+    }
     // Disable relative mouse mode before reconnecting to ensure cursor is released.
     parent.target?.inputModel.setRelativeMouseMode(false);
     _cancelPendingMonitorRestore();

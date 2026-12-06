@@ -201,6 +201,26 @@ fn read_resource(name: &str) -> Option<&'static [u8]> {
 }
 
 impl BinaryData {
+    pub fn write_checked(&self, prefix: &Path) -> Result<(), String> {
+        let path = super::resolve_within(prefix, &self.path)
+            .ok_or_else(|| "Paket dosya yolu geçersiz.".to_owned())?;
+        let expected = String::from_utf8_lossy(self.md5_code);
+        if let Ok(existing) = fs::read(&path) {
+            if format!("{:x}", md5::compute(existing)) == expected { return Ok(()); }
+        }
+        let mut data = Vec::new();
+        brotli::Decompressor::new(Cursor::new(self.raw), BUF_SIZE)
+            .read_to_end(&mut data).map_err(|e| format!("Paket açılamadı: {} ({e})", self.path))?;
+        if format!("{:x}", md5::compute(&data)) != expected {
+            return Err(format!("Paket bütünlüğü doğrulanamadı: {}", self.path));
+        }
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent).map_err(|e| format!("Klasör oluşturulamadı: {e}"))?;
+        }
+        fs::write(&path, &data).map_err(|e| format!("Dosya hazırlanamadı: {} ({e})", self.path))?;
+        Ok(())
+    }
+
     fn decompress(&self) -> Vec<u8> {
         let cursor = Cursor::new(self.raw);
         let mut decoder = brotli::Decompressor::new(cursor, BUF_SIZE);
@@ -255,6 +275,30 @@ impl BinaryReader {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn checked_extraction_reports_corrupt_data_and_invalid_path() {
+        let entry = BinaryData { md5_code: b"00000000000000000000000000000000", raw: b"invalid compressed bytes", path: "app.dll".into() };
+        assert!(entry.write_checked(&std::env::temp_dir()).is_err());
+        let traversal = BinaryData { path: "../app.dll".into(), ..entry };
+        assert!(traversal.write_checked(&std::env::temp_dir()).is_err());
+    }
+
+    #[test]
+    fn checked_extraction_preserves_valid_payload_and_surfaces_write_failure() {
+        use std::io::Write;
+        let payload = b"EgeBEST extraction test";
+        let mut compressed = Vec::new();
+        { let mut writer = brotli::CompressorWriter::new(&mut compressed, 4096, 3, 22); writer.write_all(payload).unwrap(); }
+        let entry = BinaryData { md5_code: Box::leak(format!("{:x}",md5::compute(payload)).into_bytes().into_boxed_slice()), raw: Box::leak(compressed.into_boxed_slice()), path: "payload.bin".into() };
+        let dir = std::env::temp_dir().join(format!("egebest-extract-test-{}-{}",std::process::id(),std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+        entry.write_checked(&dir).unwrap();
+        assert_eq!(fs::read(dir.join("payload.bin")).unwrap(),payload);
+        let blocked = BinaryData { path: "payload.bin/child.bin".into(), ..entry };
+        assert!(blocked.write_checked(&dir).is_err());
+        fs::remove_file(dir.join("payload.bin")).unwrap();
+        fs::remove_dir(dir).unwrap();
+    }
 
     // Builds a blob in the same layout generate.py writes, so these tests pin the
     // cross-language format contract as well as the merge rules.

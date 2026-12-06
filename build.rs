@@ -91,6 +91,24 @@ fn install_android_deps() {
 }
 
 fn main() {
+    #[cfg(all(windows, feature = "egebest-customer", not(feature = "inline")))]
+    {
+        println!("cargo:rerun-if-env-changed=EGEBEST_BUILD_SEQUENCE");
+        let sequence = std::env::var("EGEBEST_BUILD_SEQUENCE")
+            .ok().and_then(|value| value.parse::<u16>().ok())
+            .unwrap_or_else(|| { eprintln!("Valid EGEBEST_BUILD_SEQUENCE required"); std::process::exit(1) });
+        let version = format!("1.5.{sequence}");
+        let number = (1u64 << 48) | (5u64 << 32) | ((sequence as u64) << 16);
+        let mut resource = winres::WindowsResource::new();
+        resource.set("CompanyName", "EgeBEST")
+            .set("ProductName", "EgeBEST Remote")
+            .set("FileDescription", "EgeBEST Remote support engine")
+            .set("OriginalFilename", "librustdesk.dll")
+            .set("FileVersion", &version).set("ProductVersion", &version)
+            .set_version_info(winres::VersionInfo::FILEVERSION, number)
+            .set_version_info(winres::VersionInfo::PRODUCTVERSION, number);
+        if let Err(error) = resource.compile() { eprintln!("{error}"); std::process::exit(1); }
+    }
     hbb_common::gen_version();
     install_android_deps();
     #[cfg(all(windows, feature = "inline"))]

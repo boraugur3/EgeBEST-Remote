@@ -21,6 +21,9 @@ name = "service"
 path = "src/service.rs"
 
 [features]
+egebest-customer = ["flutter"]
+egebest-operator = ["flutter"]
+egebest-admission = []
 inline = []
 use_samplerate = ["samplerate", "libsamplerate-sys"]
 use_rubato = ["rubato"]
@@ -112,6 +115,7 @@ qrcode-generator = "4.1"
 
 [target.'cfg(target_os = "windows")'.dependencies]
 winapi = { version = "0.3", features = [
+    "jobapi2",
     "winuser",
     "wincrypt",
     "shellscalingapi",

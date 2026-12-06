@@ -509,6 +509,13 @@ const SEND_TIMEOUT_VIDEO: u64 = 12_000;
 const SEND_TIMEOUT_OTHER: u64 = SEND_TIMEOUT_VIDEO * 10;
 const SESSION_TIMEOUT: Duration = Duration::from_secs(30);
 
+#[cfg(feature = "egebest-customer")]
+pub fn egebest_end_connections() {
+    for connection in AUTHED_CONNS.lock().unwrap().iter() {
+        hbb_common::allow_err!(connection.sender.send(ipc::Data::EgebestEnd));
+    }
+}
+
 /// Whether the DRM backend can serve a Wayland login screen here.
 ///
 /// A cold cache probes off-thread; admission still requires a definitive `Available` verdict.
@@ -1150,6 +1157,12 @@ impl Connection {
                 },
                 Some(data) = rx_from_authed.recv() => {
                     match data {
+                        #[cfg(feature = "egebest-customer")]
+                        ipc::Data::EgebestEnd => {
+                            conn.send_close_reason_no_retry("").await;
+                            conn.on_close("Egebest: customer ended the session", false).await;
+                            break;
+                        }
                         ipc::Data::Close => {
                             conn.send(crate::common::make_privacy_mode_msg(
                                 back_notification::PrivacyModeState::PrvOnByOther,
@@ -1909,11 +1922,17 @@ impl Connection {
             return false;
         }
         self.lr.trusted_device_v2_token.clear();
+        #[cfg(feature = "egebest-customer")]
+        if !crate::egebest::connected(self.inner.id()) {
+            self.send_login_error("Egebest Remote is updating. Please retry shortly.").await;
+            return false;
+        }
         self.authorized = true;
         self.unauthorized_id = None;
         // One-time means gone once it has let a peer in, not once that peer
         // leaves. This session's later logins come in on the password the
         // session remembers, so they are not affected.
+        #[cfg(not(feature = "egebest-customer"))]
         password::update_temporary_password();
         // Releases the budget `check_id_whitelist` charges against this address: only a peer
         // that got this far proved more than a self-reported id.
@@ -2623,6 +2642,8 @@ impl Connection {
     }
 
     fn validate_password(&mut self, allow_permanent_password: bool) -> bool {
+        #[cfg(feature = "egebest-customer")]
+        crate::egebest::expire_password();
         if password::temporary_enabled() {
             let password = password::temporary_password();
             if self.validate_password_plain(&password) {
@@ -2669,6 +2690,11 @@ impl Connection {
     }
 
     fn is_recent_session(&mut self, tfa: bool) -> bool {
+        // Never let the upstream reconnect cache extend an Egebest password's life.
+        #[cfg(feature = "egebest-customer")]
+        if !tfa {
+            return false;
+        }
         SESSIONS
             .lock()
             .unwrap()
@@ -7076,6 +7102,8 @@ mod raii {
 
     impl Drop for AuthedConnID {
         fn drop(&mut self) {
+            #[cfg(feature = "egebest-customer")]
+            crate::egebest::disconnected(self.0);
             if self.1 == AuthConnType::Remote || self.1 == AuthConnType::ViewCamera {
                 scrap::codec::Encoder::update(scrap::codec::EncodingUpdate::Remove(self.0));
                 video_service::VIDEO_QOS

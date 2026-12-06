@@ -52,7 +52,11 @@ END
 
 // Icon with lowest ID value placed first to ensure application icon
 // remains consistent on all systems.
+#ifdef EGEBEST_CUSTOMER
+IDI_APP_ICON            ICON                    "resources\\egebest_icon.ico"
+#else
 IDI_APP_ICON            ICON                    "resources\\app_icon.ico"
+#endif
 
 
 /////////////////////////////////////////////////////////////////////////////
@@ -89,13 +93,30 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
+#ifdef EGEBEST_CUSTOMER
+            VALUE "CompanyName", "EgeBEST" "\0"
+#ifdef EGEBEST_OPERATOR
+            VALUE "FileDescription", "EgeBEST Teknisyen" "\0"
+#else
+            VALUE "FileDescription", "EgeBEST Remote" "\0"
+#endif
+#else
             VALUE "CompanyName", "Purslane Tech Pte. Ltd." "\0"
             VALUE "FileDescription", "RustDesk Remote Desktop" "\0"
+#endif
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "rustdesk" "\0"
             VALUE "LegalCopyright", "Copyright © 2026 Purslane Tech Pte. Ltd. All rights reserved." "\0"
             VALUE "OriginalFilename", "rustdesk.exe" "\0"
+#ifdef EGEBEST_CUSTOMER
+#ifdef EGEBEST_OPERATOR
+            VALUE "ProductName", "EgeBEST Teknisyen" "\0"
+#else
+            VALUE "ProductName", "EgeBEST Remote" "\0"
+#endif
+#else
             VALUE "ProductName", "RustDesk" "\0"
+#endif
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

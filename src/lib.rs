@@ -49,6 +49,22 @@ mod clipboard;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 pub mod core_main;
 mod custom_server;
+#[cfg(feature = "egebest-customer")]
+mod egebest;
+#[cfg(all(windows, feature = "egebest-customer"))]
+mod egebest_portable;
+#[cfg(feature = "egebest-operator")]
+mod egebest_operator;
+#[cfg(feature = "egebest-admission")]
+mod egebest_admission;
+#[cfg(any(feature = "egebest-customer", feature = "egebest-operator"))]
+mod egebest_presence;
+#[cfg(any(feature = "egebest-customer", feature = "egebest-operator"))]
+mod egebest_releases;
+#[cfg(all(any(feature = "egebest-customer", feature = "egebest-operator"), target_os = "windows"))]
+mod egebest_update;
+#[cfg(any(feature = "egebest-customer", test))]
+mod egebest_policy;
 mod lang;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 mod port_forward;

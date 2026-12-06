@@ -20,8 +20,21 @@ add_executable(${BINARY_NAME} WIN32
 # Apply the standard set of build settings. This can be removed for applications
 # that need different build settings.
 apply_standard_settings(${BINARY_NAME})
+if("$ENV{EGEBEST_CUSTOMER}" STREQUAL "1")
+  target_compile_definitions(${BINARY_NAME} PRIVATE EGEBEST_CUSTOMER)
+endif()
 
 # Add preprocessor definitions for the build version.
+if("$ENV{EGEBEST_CUSTOMER}" STREQUAL "1")
+  if(NOT "$ENV{EGEBEST_BUILD_SEQUENCE}" MATCHES "^[0-9]+$")
+    message(FATAL_ERROR "EgeBEST build sequence is required")
+  endif()
+  set(FLUTTER_VERSION "1.5.$ENV{EGEBEST_BUILD_SEQUENCE}")
+  set(FLUTTER_VERSION_MAJOR 1)
+  set(FLUTTER_VERSION_MINOR 5)
+  set(FLUTTER_VERSION_PATCH "$ENV{EGEBEST_BUILD_SEQUENCE}")
+  set(FLUTTER_VERSION_BUILD 0)
+endif()
 target_compile_definitions(${BINARY_NAME} PRIVATE "FLUTTER_VERSION=\"${FLUTTER_VERSION}\"")
 target_compile_definitions(${BINARY_NAME} PRIVATE "FLUTTER_VERSION_MAJOR=${FLUTTER_VERSION_MAJOR}")
 target_compile_definitions(${BINARY_NAME} PRIVATE "FLUTTER_VERSION_MINOR=${FLUTTER_VERSION_MINOR}")
@@ -38,3 +51,7 @@ target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}")
 
 # Run the Flutter tool portions of the build. This must not be removed.
 add_dependencies(${BINARY_NAME} flutter_assemble)
+
+if("$ENV{EGEBEST_OPERATOR}" STREQUAL "1")
+  target_compile_definitions(${BINARY_NAME} PRIVATE EGEBEST_OPERATOR)
+endif()

@@ -11,6 +11,7 @@ import 'package:get/get.dart';
 import 'package:path/path.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 import 'package:window_manager/window_manager.dart';
+import '../widgets/egebest_install_screen.dart';
 
 class InstallPage extends StatefulWidget {
   const InstallPage({Key? key}) : super(key: key);
@@ -42,6 +43,9 @@ class _InstallPageState extends State<InstallPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (bind.mainGetBuildinOption(key: 'egebest-customer') == 'Y' || bind.mainGetBuildinOption(key: 'egebest-operator') == 'Y') {
+      return const _InstallPageBody();
+    }
     return DragToResizeArea(
       resizeEdgeSize: stateGlobal.resizeEdgeSize.value,
       enableResizeEdges: windowManagerEnableResizeEdges,
@@ -155,6 +159,14 @@ class _InstallPageBodyState extends State<_InstallPageBody>
 
   @override
   Widget build(BuildContext context) {
+    if (bind.mainGetBuildinOption(key: 'egebest-customer') == 'Y' || bind.mainGetBuildinOption(key: 'egebest-operator') == 'Y') {
+      return Obx(() => EgebestInstallScreen(
+        operator: bind.mainGetBuildinOption(key: 'egebest-operator') == 'Y',
+        busy: showProgress.value,
+        onInstall: install,
+        onClose: () => windowManager.close(),
+      ));
+    }
     final double em = 13;
     final isDarkTheme = MyTheme.currentThemeMode() == ThemeMode.dark;
     return Scaffold(

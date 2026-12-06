@@ -97,6 +97,11 @@ pub fn update_controlling_session_count(count: usize) {
     CONTROLLING_SESSION_COUNT.store(count, Ordering::SeqCst);
 }
 
+#[cfg(feature="egebest-operator")]
+pub fn egebest_controlling_session_count() -> usize {
+    CONTROLLING_SESSION_COUNT.load(Ordering::SeqCst)
+}
+
 #[allow(dead_code)]
 pub fn start_auto_update() {
     let _sender = TX_MSG.lock().unwrap();

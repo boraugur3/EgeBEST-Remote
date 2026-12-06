@@ -1,0 +1,26 @@
+EgeBEST Remote
+Kullanım Koşulları ve Uzaktan Destek Bilgilendirmesi
+
+1. Hizmetin amacı
+EgeBEST Remote, talep ettiğiniz bilgisayar bakım ve teknik destek işlemlerinin uzaktan yapılmasını sağlar. Programı yalnız sahibi olduğunuz veya işlem yapmaya yetkili olduğunuz cihazlarda kullanın.
+
+2. Bağlantı yetkisi ve kapsamı
+Destek ID'nizi ve geçici şifrenizi yalnız iletişim kurduğunuz yetkili EgeBEST teknisyeniyle paylaşın. Bu bilgileri paylaşarak, görüşülen destek işlemi kapsamında bağlantıya izin vermiş olursunuz. Bağlantı sırasında teknisyen ekranınızı görebilir, fare ve klavyeyi kullanabilir, dosya aktarabilir ve sizinle yazışabilir. Yönetici yetkisi gerektiren işlemlerde Windows ayrıca izin isteyebilir.
+
+3. Kontrol sizde
+Etkin oturumu uygulamadaki “Bağlantıyı sonlandır” düğmesiyle bitirebilirsiniz. Teknik desteğin sürdürülebilmesi için aynı geçici şifre, oturum bittikten sonra en fazla üç dakika yeniden bağlantı için kullanılabilir. Destek sırasında özel pencerelerinizi kapatın; banka parolası veya doğrulama kodu gibi bilgileri paylaşmayın.
+
+4. Kurulum ve güncellemeler
+Kurulum bir arka plan destek hizmeti ekler; bilgisayar açıldığında bu hizmet çalışabilir. Uygulama penceresini kapatmak, kurulu hizmeti kaldırmakla aynı şey değildir. Yazılım Windows'un Yüklü uygulamalar bölümünden kaldırılabilir. Doğrulanmış güncellemeler, dağıtıma açıldığında ve etkin destek oturumu yokken otomatik yüklenebilir. Bu kurulum eski EgeBEST müşteri program dosyalarını ve müşteri hizmet ayarlarını yeniler; bağlantı bilgileri değişebilir.
+
+5. Cihaz ve işlem bilgileri
+Hizmetin sunulması ve sorunların incelenmesi için cihaz adı, oluşturulan cihaz kimliği, işletim sistemi, uygulama sürümü, IP adresi, çevrim içi durumu, güncelleme durumu ve bağlantı olayları destek sistemine iletilebilir. Teknik destek sırasında ekranda görünen veya aktarılan içerikler işlem kapsamıyla sınırlı kullanılmalıdır. Bu kullanım koşulları, kişisel veriler hakkında ayrıca sağlanması gereken aydınlatma metninin yerine geçmez.
+
+6. İşlem öncesi hazırlık
+Önemli dosyalarınızın güncel bir yedeğini bulundurun. Dosya silme, disk biçimlendirme, ücretli ürün satın alma veya kapsamı değiştiren işlemler için teknisyenle ayrıca anlaşılmalıdır. Programın kurulması bu işlemlere sınırsız yetki veya kendiliğinden ücretli hizmet onayı vermez. Kanundan doğan haklarınız saklıdır.
+
+7. Yazılım lisansı
+EgeBEST Remote, RustDesk açık kaynak bileşenlerinden yararlanır. İlgili bileşenler kendi açık kaynak lisanslarına tabidir; AGPL-3.0 lisans metni program dosyalarıyla birlikte sunulur. Bu koşullar açık kaynak lisanslarının verdiği hakları daraltmaz.
+
+Kurulum onayı
+Koşulları okuduğumu, kuruluma yetkili olduğumu ve uzaktan destek işleyişi hakkında bilgilendirildiğimi kabul ediyorum. Kurulum onayı, amaç dışı veri işleme için genel bir rıza değildir.

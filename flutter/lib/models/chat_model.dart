@@ -279,6 +279,12 @@ class ChatModel with ChangeNotifier {
   }
 
   showChatPage(MessageKey key) async {
+    if (isConnManager && bind.mainGetBuildinOption(key: 'egebest-customer') == 'Y') {
+      changeCurrentKey(key);
+      await windowManager.show();
+      await windowManager.restore();
+      return;
+    }
     if (isDesktop) {
       if (isConnManager) {
         if (!_isShowCMSidePage) {

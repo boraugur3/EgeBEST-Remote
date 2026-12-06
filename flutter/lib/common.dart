@@ -249,9 +249,9 @@ class MyTheme {
   MyTheme._();
 
   static const Color grayBg = Color(0xFFEFEFF2);
-  static const Color accent = Color(0xFF0071FF);
-  static const Color accent50 = Color(0x770071FF);
-  static const Color accent80 = Color(0xAA0071FF);
+  static const Color accent = bool.fromEnvironment('EGEBEST_BRAND') ? Color(0xFFC71935) : Color(0xFF0071FF);
+  static const Color accent50 = bool.fromEnvironment('EGEBEST_BRAND') ? Color(0x77C71935) : Color(0x770071FF);
+  static const Color accent80 = bool.fromEnvironment('EGEBEST_BRAND') ? Color(0xAAC71935) : Color(0xAA0071FF);
   static const Color canvasColor = Color(0xFF212121);
   static const Color border = Color(0xFFCCCCCC);
   static const Color idColor = Color(0xFF00B6F0);
@@ -3021,7 +3021,10 @@ int versionCmp(String v1, String v2) {
 }
 
 String getWindowName({WindowType? overrideType}) {
-  final name = bind.mainGetAppNameSync();
+  final name = const bool.fromEnvironment('EGEBEST_BRAND')
+      ? (bind.mainGetBuildinOption(key: 'egebest-operator') == 'Y'
+          ? 'EgeBEST Teknisyen' : 'EgeBEST Remote')
+      : bind.mainGetAppNameSync();
   switch (overrideType ?? kWindowType) {
     case WindowType.Main:
       return name;
@@ -3822,6 +3825,14 @@ class _LogoState extends State<_Logo> {
 Widget loadLogo() => const _Logo();
 
 Widget loadIcon(double size) {
+  if (const bool.fromEnvironment('EGEBEST_BRAND')) {
+    return SizedBox(width: size, height: size, child: FittedBox(
+      child: SizedBox(width: 43, height: 46, child: ClipRect(child: Stack(children: [
+        Positioned(left: -15, top: -17, child: Image.asset(
+          'assets/egebest-original.png', width: 237, height: 89, fit: BoxFit.fill)),
+      ]))),
+    ));
+  }
   return Image.asset('assets/icon.png',
       width: size,
       height: size,
@@ -4066,6 +4077,7 @@ void earlyAssert() {
 }
 
 void checkUpdate() {
+  if (const bool.fromEnvironment('EGEBEST_BRAND')) return;
   if (!isWeb) {
     if (!bind.isCustomClient()) {
       platformFFI.registerEventHandler(

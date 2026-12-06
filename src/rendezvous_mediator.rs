@@ -281,6 +281,15 @@ impl RendezvousMediator {
     }
 
     pub async fn start_all() {
+        #[cfg(feature = "egebest-admission")]
+        {
+            if cfg!(feature = "egebest-customer") {
+                crate::egebest_admission::customer_loop(new_server()).await;
+            } else {
+                loop { sleep(1.).await; }
+            }
+            return;
+        }
         crate::test_nat_type();
         if config::is_outgoing_only() {
             loop {

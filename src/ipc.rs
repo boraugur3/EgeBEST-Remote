@@ -375,6 +375,10 @@ pub enum Data {
     SAS,
     UserSid(Option<u32>),
     OnlineStatus(Option<(i64, bool)>),
+    #[cfg(feature = "egebest-customer")]
+    EgebestStatus(Option<String>),
+    #[cfg(feature = "egebest-customer")]
+    EgebestEnd,
     Config((String, Option<String>)),
     Options(Option<HashMap<String, String>>),
     NatType(Option<i32>),
@@ -612,6 +616,11 @@ fn legacy_hot_measured() -> bool {
 #[tokio::main(flavor = "current_thread")]
 pub async fn start(postfix: &str) -> ResultType<()> {
     let mut incoming = new_listener(postfix).await?;
+    #[cfg(any(feature = "egebest-customer", feature = "egebest-operator"))]
+    if postfix.is_empty() {
+        crate::egebest_presence::start();
+        crate::egebest_releases::start();
+    }
     loop {
         if let Some(result) = incoming.next().await {
             match result {
@@ -906,6 +915,12 @@ async fn handle(data: Data, stream: &mut Connection) {
             let confirmed = Config::get_key_confirmed();
             allow_err!(stream.send(&Data::OnlineStatus(Some((x, confirmed)))).await);
         }
+        #[cfg(feature = "egebest-customer")]
+        Data::EgebestStatus(_) => {
+            allow_err!(stream.send(&Data::EgebestStatus(Some(crate::egebest::status()))).await);
+        }
+        #[cfg(feature = "egebest-customer")]
+        Data::EgebestEnd => crate::server::egebest_end_connections(),
         Data::ConfirmedKey(None) => {
             let out = if Config::get_key_confirmed() {
                 Some(Config::get_key_pair())
@@ -958,6 +973,8 @@ async fn handle(data: Data, stream: &mut Connection) {
                 if name == "id" {
                     value = Some(Config::get_id());
                 } else if name == "temporary-password" {
+                    #[cfg(feature = "egebest-customer")]
+                    crate::egebest::expire_password();
                     value = Some(password::temporary_password());
                 } else if name == "permanent-password-storage-and-salt" {
                     let (storage, salt) = Config::get_local_permanent_password_storage_and_salt();

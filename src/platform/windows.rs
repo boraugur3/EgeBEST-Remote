@@ -101,6 +101,11 @@ pub(crate) mod installer_files;
 mod installer_handoff;
 mod installer_shell;
 mod verified_update;
+#[cfg(any(feature="egebest-customer",feature="egebest-operator"))]
+pub(crate) mod egebest_transaction;
+pub(crate) mod egebest_msi_update;
+#[cfg(any(feature="egebest-customer",feature="egebest-operator"))]
+mod egebest_install;
 mod msi_registry;
 pub(crate) use acl::current_process_user_sid_string;
 pub use acl::{
@@ -1626,12 +1631,18 @@ fn get_after_install(
 }
 
 pub fn install_me(options: &str, path: String, silent: bool, debug: bool) -> ResultType<()> {
+    #[cfg(feature="egebest-customer")]
+    if option_env!("EGEBEST_CLEAN_INSTALL")==Some("1") {
+        Config::set_option("stop-service".into(), String::new());
+    }
     // MSI and EXE installations use different registry layouts, so MSI-to-EXE upgrades are not supported.
     let (installed_subkey, _, _, _) = get_install_info();
     if get_windows_installer_state(&installed_subkey)? == Some(true) {
         bail!("Cannot install the EXE package over an existing MSI installation");
     }
     let uninstall_str = get_uninstall(false, false)?;
+    #[cfg(feature="egebest-customer")]
+    let uninstall_str = if option_env!("EGEBEST_CLEAN_INSTALL")==Some("1") {String::new()} else {uninstall_str};
     let mut path = path.trim_end_matches('\\').to_owned();
     let (subkey, _path, start_menu, exe) = get_default_install_info();
     let mut exe = exe;
@@ -1812,14 +1823,14 @@ copy /Y \"{tmp_path}\\Uninstall {app_name}.lnk\" \"{path}\\\"
         copy_exe = copy_exe_cmd(&src_exe, &exe, &path)?,
         import_config = get_import_config(&exe),
     );
-    run_cmds(
-        InstallCommands {
+    let commands = InstallCommands {
             script: cmds,
             files: vec![mk_shortcut_file, uninstall_shortcut_file, tray_shortcut_file],
-        },
-        debug,
-        "install",
-    )?;
+        };
+    #[cfg(any(feature="egebest-customer",feature="egebest-operator"))]
+    let commands = egebest_install::wrap(commands, &path, &exe,
+        cfg!(feature="egebest-customer") && option_env!("EGEBEST_CLEAN_INSTALL")==Some("1"))?;
+    run_cmds(commands, debug, "install")?;
     run_after_run_cmds(silent);
     Ok(())
 }
@@ -3654,6 +3665,8 @@ taskkill /F /IM {app_name}.exe{filter}
         sleep = if debug { "timeout 300" } else { "" },
     );
 
+    #[cfg(any(feature="egebest-customer",feature="egebest-operator"))]
+    let cmds = egebest_install::wrap(InstallCommands::from(cmds), &path, &exe, false)?;
     let _restore_session_guard = crate::common::SimpleCallOnReturn {
         b: true,
         f: Box::new(move || {
@@ -4053,7 +4066,7 @@ fn get_import_config(exe: &str) -> String {
     // --import-config does not register a service dispatcher, so SCM can report
     // a start failure even when import runs. Preserve this legacy contract for
     // older installed executables.
-    if config::is_outgoing_only() {
+    if config::is_outgoing_only() && !cfg!(feature = "egebest-operator") {
         return "".to_string();
     }
     let exe = escape_nested_cmd_ampersands(exe);
@@ -4072,7 +4085,9 @@ sc delete {app_name}
 }
 
 fn get_create_service(exe: &str) -> String {
-    if config::is_outgoing_only() {
+    // EgeBEST technicians retain outgoing-only sessions, but need the existing
+    // privileged service for unattended updates after the initial installation.
+    if config::is_outgoing_only() && !cfg!(feature = "egebest-operator") {
         return "".to_string();
     }
     let stop = Config::get_option("stop-service") == "Y";

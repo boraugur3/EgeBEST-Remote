@@ -26,6 +26,7 @@ import 'package:window_manager/window_manager.dart';
 import 'common.dart';
 import 'consts.dart';
 import 'mobile/pages/home_page.dart';
+import 'desktop/pages/egebest_customer_page.dart';
 import 'mobile/pages/server_page.dart';
 import 'mobile/widgets/deploy_dialog.dart';
 import 'models/platform_model.dart';
@@ -306,7 +307,7 @@ bool _isCmReadyToShow = false;
 showCmWindow({bool isStartup = false}) async {
   if (isStartup) {
     WindowOptions windowOptions = getHiddenTitleBarWindowOptions(
-        size: kConnectionManagerWindowSizeClosedChat, alwaysOnTop: true);
+        size: (bind.mainGetBuildinOption(key: 'egebest-customer') == 'Y' ? const Size(480, 660) : kConnectionManagerWindowSizeClosedChat), alwaysOnTop: true);
     await windowManager.waitUntilReadyToShow(windowOptions, null);
     bind.mainHideDock();
     await Future.wait([
@@ -316,7 +317,7 @@ showCmWindow({bool isStartup = false}) async {
     ]);
     // ensure initial window size to be changed
     await windowManager.setSizeAlignment(
-        kConnectionManagerWindowSizeClosedChat, Alignment.topRight);
+        (bind.mainGetBuildinOption(key: 'egebest-customer') == 'Y' ? const Size(480, 660) : kConnectionManagerWindowSizeClosedChat), Alignment.topRight);
     _isCmReadyToShow = true;
   } else if (_isCmReadyToShow) {
     if (await windowManager.getOpacity() != 1) {
@@ -324,7 +325,7 @@ showCmWindow({bool isStartup = false}) async {
       await windowManager.focus();
       await windowManager.minimize(); //needed
       await windowManager.setSizeAlignment(
-          kConnectionManagerWindowSizeClosedChat, Alignment.topRight);
+          (bind.mainGetBuildinOption(key: 'egebest-customer') == 'Y' ? const Size(480, 660) : kConnectionManagerWindowSizeClosedChat), Alignment.topRight);
       windowOnTop(null);
     }
   }
@@ -389,7 +390,9 @@ void runInstallPage() async {
   await initEnv(kAppTypeMain);
   _runApp('', const InstallPage(), MyTheme.currentThemeMode());
   WindowOptions windowOptions =
-      getHiddenTitleBarWindowOptions(size: Size(800, 600), center: true);
+      getHiddenTitleBarWindowOptions(size:
+          bind.mainGetBuildinOption(key: 'egebest-customer') == 'Y'
+              ? const Size(480, 620) : const Size(800, 600), center: true);
   windowManager.waitUntilReadyToShow(windowOptions, () async {
     windowManager.show();
     windowManager.focus();
@@ -502,7 +505,9 @@ class _AppState extends State<App> with WidgetsBindingObserver {
           darkTheme: MyTheme.darkTheme,
           themeMode: MyTheme.currentThemeMode(),
           home: isDesktop
-              ? const DesktopTabPage()
+              ? (bind.mainGetBuildinOption(key: 'egebest-customer') == 'Y'
+                  ? const EgebestCustomerPage()
+                  : const DesktopTabPage())
               : isWeb
                   ? WebHomePage()
                   : HomePage(),

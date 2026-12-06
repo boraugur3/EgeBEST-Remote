@@ -42,6 +42,12 @@ impl ProtectedInstallFile {
         Self::create(&path, &mut source, Some(expected_sha256))
     }
 
+    pub(super) fn copy_verified_msi(source: &Path, expected_sha256: &str) -> ResultType<Self> {
+        let mut source = File::open(source)?;
+        let path = directory::path()?.with_extension("msi");
+        Self::create(&path, &mut source, Some(expected_sha256))
+    }
+
     fn create(
         path: &Path,
         source: &mut impl Read,

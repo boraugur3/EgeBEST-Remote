@@ -1,3 +1,19 @@
+# EgeBEST Remote
+
+EgeBEST Remote is an AGPL-3.0 fork of RustDesk 1.5.1 maintained by Bora Uğur for EgeBEST technical support in Turkey. It retains upstream attribution while providing an EgeBEST customer interface and a separate technician interface.
+
+The portable Windows customer shows a support ID and temporary password, accepts authenticated incoming support, and exits when its window is closed. It does not install a background service. Technicians use their account and customer credentials for desktop control, file transfer and two-way chat. Publishing this client does not grant access to EgeBEST's hosted service.
+
+- [Project and downloads](https://u.egebest.com:963)
+- [Privacy information](docs/EGEBEST-PRIVACY.md)
+- [Code signing policy](docs/EGEBEST-CODE-SIGNING.md)
+- [Release candidate workflow](.github/workflows/egebest-release.yml)
+
+**Signing status:** Foundation application preparation; candidate binaries are unsigned. No SignPath approval or PURSLANE signature is claimed for modified files. Do not disable Windows security to run a blocked candidate.
+
+The `codex/signpath-release-20261206` branch contains the EgeBEST changes. The upstream README is preserved below.
+
+---
 <p align="center">
   <img src="res/logo-header.svg" alt="RustDesk - Your remote desktop"><br>
   <a href="#raw-steps-to-build">Build</a> •

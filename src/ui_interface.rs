@@ -171,6 +171,14 @@ pub fn refresh_options() {
 
 #[inline]
 pub fn get_option<T: AsRef<str>>(key: T) -> String {
+    #[cfg(any(feature = "egebest-customer", feature = "egebest-operator"))]
+    if key.as_ref() == "egebest-app-version" {
+        return format!("1.5.{}", option_env!("EGEBEST_BUILD_SEQUENCE").unwrap_or("0"));
+    }
+    #[cfg(feature = "egebest-admission")]
+    if key.as_ref() == "egebest-admission-enabled" { return "Y".into(); }
+    #[cfg(feature = "egebest-admission")]
+    if key.as_ref() == "egebest-admission-status" { return crate::egebest_admission::auth_status(); }
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     {
         let map = OPTIONS.lock().unwrap();
@@ -458,6 +466,13 @@ pub fn set_auth_option(key: String, value: String) -> hbb_common::ResultType<()>
 
 #[inline]
 pub fn set_option(key: String, value: String) {
+    #[cfg(feature = "egebest-admission")]
+    if key == "egebest-admission-login" { crate::egebest_admission::login(value); return; }
+    #[cfg(feature = "egebest-customer")]
+    if key == "egebest-end" {
+        hbb_common::allow_err!(SENDER.lock().unwrap().send(ipc::Data::EgebestEnd));
+        return;
+    }
     if key == "2fa"
         || key == keys::OPTION_ENABLE_TRUSTED_DEVICES
         || key == keys::OPTION_TRUSTED_DEVICE_EXPIRATION
@@ -1442,6 +1457,10 @@ async fn check_connect_status_(reconnect: bool, rx: mpsc::UnboundedReceiver<ipc:
                             Ok(Some(ipc::Data::VideoConnCount(Some(n)))) => {
                                 video_conn_count = n;
                             }
+                            #[cfg(feature = "egebest-customer")]
+                            Ok(Some(ipc::Data::EgebestStatus(Some(status)))) => {
+                                *crate::egebest::UI_STATUS.lock().unwrap() = status;
+                            }
                             Ok(Some(ipc::Data::OnlineStatus(Some((mut x, _c))))) => {
                                 if x > 0 {
                                     x = 1
@@ -1483,6 +1502,8 @@ async fn check_connect_status_(reconnect: bool, rx: mpsc::UnboundedReceiver<ipc:
                     }
                     _ = timer.tick() => {
                         c.send(&ipc::Data::OnlineStatus(None)).await.ok();
+                        #[cfg(feature = "egebest-customer")]
+                        c.send(&ipc::Data::EgebestStatus(None)).await.ok();
                         c.send(&ipc::Data::Options(None)).await.ok();
                         c.send(&ipc::Data::Config(("id".to_owned(), None))).await.ok();
                         c.send(&ipc::Data::Config(("temporary-password".to_owned(), None))).await.ok();

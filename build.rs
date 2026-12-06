@@ -91,7 +91,7 @@ fn install_android_deps() {
 }
 
 fn main() {
-    #[cfg(all(windows, feature = "egebest-customer", not(feature = "inline")))]
+    #[cfg(all(windows, any(feature = "egebest-customer", feature = "egebest-operator"), not(feature = "inline")))]
     {
         println!("cargo:rerun-if-env-changed=EGEBEST_BUILD_SEQUENCE");
         let sequence = std::env::var("EGEBEST_BUILD_SEQUENCE")

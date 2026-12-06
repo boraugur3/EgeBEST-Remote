@@ -18,11 +18,11 @@ Repository owner and designated signing approver: Bora Uğur, https://github.com
 
 ## Build provenance
 
-Release binaries must be produced by an auditable build from an identified commit in the project repository. Local prebuilt binaries must not be passed off as CI-generated artifacts. The current local build helper is scripts/build-egebest.py; a clean hosted CI build for both roles has not yet been accepted. Native bridge generation uses upstream-pinned flutter_rust_bridge_codegen 1.80.1. Dependencies, submodule commits, generated sources, product names and version metadata must be verified before signing integration is enabled.
+Release binaries must be produced by an auditable build from an identified commit in the project repository. Local prebuilt binaries must not be passed off as CI-generated artifacts. The EgeBEST Windows release candidate workflow builds customer and operator roles on GitHub-hosted Windows runners. It uses public configuration committed under config/production-public.json and committed generated bridge sources originally produced with flutter_rust_bridge_codegen 1.80.1. Build results must be checked before any signing request. Dependencies, submodule commits, generated sources, product names and version metadata must be verified before signing integration is enabled.
 
 ## Privacy and service boundary
 
-See EGEBEST-PRIVACY-DRAFT.md. Production private keys, passwords, deployment tokens, databases and customer session passwords are excluded from source releases. The rendezvous/relay hostname and public key are not secrets. Service authorization must be enforced on the server; hiding configuration in source or executables does not provide access control.
+See [Privacy information](EGEBEST-PRIVACY.md). Production private keys, passwords, deployment tokens, databases and customer session passwords are excluded from source releases. The rendezvous/relay hostname and public key are not secrets. Service authorization must be enforced on the server; hiding configuration in source or executables does not provide access control.
 
 ## Foundation attribution
 

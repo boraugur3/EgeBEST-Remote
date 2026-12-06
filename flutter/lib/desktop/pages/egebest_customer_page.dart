@@ -6,6 +6,7 @@ import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:window_manager/window_manager.dart';
 import '../widgets/egebest_brand.dart';
 import '../widgets/egebest_update_status.dart';
+import '../widgets/egebest_privacy_controls.dart';
 import 'egebest_connection_recovery.dart';
 
 class EgebestCustomerPage extends StatefulWidget {
@@ -334,6 +335,7 @@ class _EgebestCustomerPageState extends State<EgebestCustomerPage>
                                 : 'Bağlantıyı sonlandır'))),
                 const SizedBox(height: 14),
                 const EgebestUpdateStatus(),
+                const EgebestPrivacyControls(),
                 const Text(
                     'Bağlantı bittikten sonra teknisyeniniz 3 dakika boyunca aynı şifreyle tekrar bağlanabilir.',
                     style: TextStyle(

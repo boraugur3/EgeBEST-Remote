@@ -1,5 +1,7 @@
 use hbb_common::{config::Config, log, ResultType};
 use std::{io::Read, sync::{Mutex, Once}, time::Duration};
+#[path = "egebest_reporting_consent.rs"]
+mod reporting_consent;
 
 lazy_static::lazy_static! {
     static ref NOTICES: Mutex<Vec<serde_json::Value>> = Mutex::new(Vec::new());
@@ -54,6 +56,11 @@ fn run(endpoint: &str) -> ResultType<()> {
         .redirect(reqwest::redirect::Policy::none()).build()?;
     let mut registered = false;
     loop {
+        if !reporting_consent::enabled(&Config::get_option("egebest-reporting-consent")) {
+            NOTICES.lock().unwrap().clear();
+            std::thread::sleep(Duration::from_secs(2));
+            continue;
+        }
         #[cfg(feature = "egebest-customer")]
         let active = serde_json::from_str::<serde_json::Value>(&crate::egebest::status())?
             ["active"].as_u64().unwrap_or_default();

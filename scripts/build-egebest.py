@@ -11,7 +11,7 @@ env = dict(os.environ)
 env['PATH'] = os.pathsep.join([str(cargo), str(tools / 'flutter' / 'bin'),
                             str(Path(sys.executable).parent), r'C:\Program Files\LLVM\bin', env['PATH']])
 env['VCPKG_ROOT'] = str(tools / 'vcpkg')
-env['LIBCLANG_PATH'] = r'C:\Program Files\LLVM\bin'
+env.setdefault('LIBCLANG_PATH', r'C:\Program Files\LLVM\bin')
 env['RUSTUP_TOOLCHAIN'] = '1.75.0'
 env['CARGO_BUILD_JOBS'] = '4'
 env.setdefault('EGEBEST_BUILD_SEQUENCE', '2')

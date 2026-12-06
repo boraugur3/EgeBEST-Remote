@@ -53,10 +53,19 @@ jobs:
           Push-Location $flutterRoot
           git apply "$env:GITHUB_WORKSPACE/.github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff"
           Pop-Location
+          flutter precache --windows
+          $engine=Join-Path $env:RUNNER_TEMP 'windows-x64-release.zip'
+          Invoke-WebRequest https://github.com/rustdesk/engine/releases/download/main/windows-x64-release.zip -OutFile $engine
+          if((Get-FileHash $engine -Algorithm SHA256).Hash -ne 'EC8CABF36EE4FF24C8D98DE25B00E70781EB03876265AEE84D0FE554A110036E'){throw 'Upstream engine digest mismatch'}
+          $unpacked=Join-Path $env:RUNNER_TEMP 'egebest-engine'
+          Expand-Archive $engine $unpacked
+          Copy-Item "$unpacked/*" "$flutterRoot/bin/cache/artifacts/engine/windows-x64-release/" -Recurse -Force
       - name: Check source publication gate
         run: |
           python scripts/test_package_source.py
           python scripts/package-source.py --check-only
+          rustc --test src/egebest_reporting_consent.rs -o reporting-consent-test.exe
+          ./reporting-consent-test.exe
       - name: Build EgeBEST payload and portable wrapper
         shell: pwsh
         env:

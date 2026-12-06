@@ -6,6 +6,7 @@ import '../../common.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 import '../widgets/egebest_brand.dart';
 import '../widgets/egebest_update_status.dart';
+import '../widgets/egebest_privacy_controls.dart';
 
 class EgebestOperatorPage extends StatefulWidget {
   const EgebestOperatorPage({super.key});
@@ -128,6 +129,7 @@ class _EgebestOperatorPageState extends State<EgebestOperatorPage> {
                               children: [
                                 const EgebestBrand(),
                       const EgebestUpdateStatus(),
+                      const EgebestPrivacyControls(),
                                 const SizedBox(height: 28),
                                 const Text('Teknisyen çalışma alanı',
                                     style: TextStyle(

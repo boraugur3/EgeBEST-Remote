@@ -1,3 +1,20 @@
+# Current application status — 2026-12-06
+
+**Prepared; awaiting the maintainer's final terms acceptance before submission. No approval or certificate has been received.**
+
+- The repository now contains the custom EgeBEST source on default branch `codex/signpath-release-20261206`; it is no longer upstream-only.
+- Public unsigned review release: https://github.com/boraugur3/EgeBEST-Remote/releases/tag/v1.5.20-signing-review
+- Exact candidate source: `5c14f06d4e25e28995c0c7937a22af62dcaea1fd`.
+- Customer built locally and opened successfully with the EgeBEST design, connected status, ID and temporary password. Version metadata and portable health check passed.
+- GitHub-hosted customer/operator verification is still in progress: https://github.com/boraugur3/EgeBEST-Remote/actions/runs/47670126095 . Local results do not substitute for CI provenance.
+- Optional inventory reporting defaults off and has an in-app consent control. See [current privacy policy](EGEBEST-PRIVACY.md).
+- The form includes the real public source/release/privacy links and explicitly describes a new commercially used AGPL fork. Eligibility and coverage of bundled native DLLs/portable packaging remain for Foundation review.
+- No production deployment or auto-update was performed during this preparation.
+- The release includes the detailed test report and known limitations. Signing acceptance is not guaranteed.
+
+The following November record is historical and does not describe the current public repository or deployment state.
+
+---
 # SignPath Foundation application preparation
 
 Prepared 2026-11-09. Not submitted. No source uploaded by this preparation.
@@ -44,3 +61,4 @@ Acceptance and turnaround time are controlled by SignPath Foundation. No same-da
 ## Form inspection result (2026-11-09)
 
 The live form requires repository URL, homepage, project name, tagline, category, description, reputation, build system and maintainer/contact/discovery fields. Download URL is optional in the form, but the terms still require a release in the form to be signed. Privacy policy URL is required when collecting user data. There is no separate eligibility-only route in this form. It was inspected read-only; nothing was submitted. A local field-by-field draft is stored under ignored artifacts/signpath-application-fields.json; it must not be submitted while it describes an upstream-only fork as the project release.
+

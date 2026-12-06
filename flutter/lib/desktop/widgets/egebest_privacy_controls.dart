@@ -37,13 +37,14 @@ class _EgebestPrivacyControlsState extends State<EgebestPrivacyControls> {
     CheckboxListTile(
       contentPadding: EdgeInsets.zero,
       activeColor: const Color(0xFFC71935),
+      side: const BorderSide(color: Color(0xFF64748B)),
       controlAffinity: ListTileControlAffinity.leading,
       value: _enabled,
       onChanged: _busy ? null : _change,
-      title: const Text('Cihaz durumunu EgeBEST ile paylaş', style: TextStyle(fontSize: 12)),
-      subtitle: const Text('İsteğe bağlı: cihaz adı, sürüm ve çevrim içi bilgisi. Kapalıyken destek bağlantısı çalışır; panel duyuruları alınmaz.', style: TextStyle(fontSize: 11)),
+      title: const Text('Cihaz durumunu EgeBEST ile paylaş', style: TextStyle(fontSize: 12, color: Color(0xFF172033))),
+      subtitle: const Text('İsteğe bağlı: cihaz adı, sürüm ve çevrim içi bilgisi. Kapalıyken destek bağlantısı çalışır; panel duyuruları alınmaz.', style: TextStyle(fontSize: 11, color: Color(0xFF64748B))),
     ),
     TextButton(onPressed: () => launchUrl(Uri.parse('https://github.com/boraugur3/EgeBEST-Remote/blob/codex/signpath-release-20261206/docs/EGEBEST-PRIVACY.md')),
-      child: const Text('Gizlilik ve veri kullanımı', style: TextStyle(fontSize: 12))),
+      child: const Text('Gizlilik ve veri kullanımı', style: TextStyle(fontSize: 12, color: Color(0xFFC71935)))),
   ]);
 }

@@ -252,6 +252,7 @@ class _EgebestCustomerPageState extends State<EgebestCustomerPage>
                                 height: 1.5, color: Color(0xFF64748B))),
                         _credential('DESTEK ID', _ready ? _id : '', copy: true),
                         _credential('GEÇİCİ ŞİFRE', _ready ? _password : '', copy: true),
+                        const EgebestPrivacyControls(),
                         const SizedBox(height: 16),
                         if (_remaining > 0)
                           Text(
@@ -335,7 +336,6 @@ class _EgebestCustomerPageState extends State<EgebestCustomerPage>
                                 : 'Bağlantıyı sonlandır'))),
                 const SizedBox(height: 14),
                 const EgebestUpdateStatus(),
-                const EgebestPrivacyControls(),
                 const Text(
                     'Bağlantı bittikten sonra teknisyeniniz 3 dakika boyunca aynı şifreyle tekrar bağlanabilir.',
                     style: TextStyle(
